@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Calculadora de Juros Compostos</title>
+    <link rel="stylesheet" href="estilo.css"> <!-- Corrigido para "estilo.css" -->
+</head>
+<body>
+<div class="container">
+    <h2>Calculadora de Juros Compostos</h2>
+    
+    <label for="capital">Capital Inicial (R$):</label>
+    <input type="number" id="capital" step="0.01" placeholder="Ex: 1000" aria-describedby="capital-help">
+    <small id="capital-help">Digite o valor inicial do investimento.</small>
+    
+    <label for="taxa">Taxa de Juros (% ao mês):</label>
+    <input type="number" id="taxa" step="0.01" value="0.5" title="Juros normalmente variam entre 3% e 8% ao mês" aria-describedby="taxa-help">
+    <small id="taxa-help">(Dica: juros normalmente variam entre 3% e 8% ao mês)</small>
+    
+    <label for="tempo">Tempo:</label>
+    <input type="number" id="tempo" placeholder="Ex: 12" aria-describedby="tempo-help">
+    <select id="tipoTempo" aria-label="Unidade de tempo">
+        <option value="meses">Meses</option>
+        <option value="anos">Anos</option>
+    </select>
+    <small id="tempo-help">Escolha a unidade para o período.</small>
+    
+    <button onclick="calcular()" aria-label="Calcular juros compostos">Calcular</button>
+    <button onclick="resetar()" aria-label="Limpar campos">Resetar</button>
+    
+    <div id="resultado" role="status" aria-live="polite"></div>
+    
+    <!-- Novo: Canvas para gráfico simples -->
+    <canvas id="grafico" width="400" height="200" style="display: none; margin-top: 20px;"></canvas>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script> <!-- Biblioteca para gráfico -->
+<script>
+    function calcular() {
+        const capital = parseFloat(document.getElementById('capital').value);
+        const taxa = parseFloat(document.getElementById('taxa').value) / 100;
+        const tempo = parseFloat(document.getElementById('tempo').value);
+        const tipoTempo = document.getElementById('tipoTempo').value;
+        
+        // Validação com feedback visual
+        const campos = ['capital', 'taxa', 'tempo'];
+        let valido = true;
+        campos.forEach(id => {
+            const el = document.getElementById(id);
+            el.classList.remove('erro');
+            if (isNaN(parseFloat(el.value))) {
+                el.classList.add('erro');
+                valido = false;
+            }
+        });
+        
+        if (!valido || capital < 0 || taxa < 0 || tempo < 0) {
+            document.getElementById('resultado').innerText = 'Preencha todos os campos corretamente com valores positivos.';
+            document.getElementById('resultado').classList.add('erro-msg');
+            document.getElementById('grafico').style.display = 'none';
+            return;
+        }
+        
+        const tempoEmMeses = tipoTempo === 'anos' ? tempo * 12 : tempo;
+        const montante = capital * Math.pow((1 + taxa), tempoEmMeses);
+        const juros = montante - capital;
+        
+        const montanteArredondado = Math.round(montante * 100) / 100;
+        const jurosArredondado = Math.round(juros * 100) / 100;
+        
+        const formatador = new Intl.NumberFormat('pt-BR', {
+            style: 'currency',
+            currency: 'BRL',
+        });
+        
+        document.getElementById('resultado').innerText =
+            `Montante final: ${formatador.format(montanteArredondado)} (Juros: ${formatador.format(jurosArredondado)})\n` +
+            `Período total: ${tempoEmMeses} meses`;
+        document.getElementById('resultado').classList.remove('erro-msg');
+        
+        // Novo: Gerar gráfico simples
+        gerarGrafico(capital, taxa, tempoEmMeses);
+    }
+    
+    function resetar() {
+        document.getElementById('capital').value = '';
+        document.getElementById('taxa').value = '0.5';
+        document.getElementById('tempo').value = '';
+        document.getElementById('resultado').innerText = '';
+        document.getElementById('grafico').style.display = 'none';
+        // Remover classes de erro
+        ['capital', 'taxa', 'tempo'].forEach(id => document.getElementById(id).classList.remove('erro'));
+    }
+    
+    function gerarGrafico(capital, taxa, meses) {
+        const ctx = document.getElementById('grafico').getContext('2d');
+        const dados = [];
+        let valor = capital;
+        for (let i = 0; i <= meses; i++) {
+            dados.push(valor);
+            valor *= (1 + taxa);
+        }
+        
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: Array.from({length: meses + 1}, (_, i) => `Mês ${i}`),
+                datasets: [{
+                    label: 'Valor do Investimento',
+                    data: dados,
+                    borderColor: '#28a745',
+                    backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: { beginAtZero: true }
+                }
+            }
+        });
+        document.getElementById('grafico').style.display = 'block';
+    }
+</script>
+</body>
+</html>
